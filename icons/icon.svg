@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#08080A"/>
+  <g fill="none" stroke="#E8E8F0" stroke-width="18" stroke-linecap="round">
+    <!-- Corner TL -->
+    <path d="M148 196 L148 148 L196 148"/>
+    <!-- Corner TR -->
+    <path d="M316 148 L364 148 L364 196"/>
+    <!-- Corner BL -->
+    <path d="M148 316 L148 364 L196 364"/>
+    <!-- Corner BR -->
+    <path d="M364 316 L364 364 L316 364"/>
+  </g>
+  <!-- Centro: punto de enfoque -->
+  <circle cx="256" cy="256" r="12" fill="#E8E8F0" opacity="0.9"/>
+</svg>

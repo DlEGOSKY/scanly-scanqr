@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es" data-skin="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080A" id="meta-theme" />
+  <meta name="description" content="Escanea. Genera. Sin ruido." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Scanly" />
+  <title>Scanly</title>
+
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600&family=Orbitron:wght@600&family=DM+Serif+Display&family=Playfair+Display:wght@600&family=Share+Tech+Mono&family=Syne:wght@700&display=swap" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+<div id="app" role="application" aria-label="Scanly">
+
+  <header id="app-header" role="banner">
+    <h1 id="app-logo" aria-label="Scanly">SCANLY</h1>
+    <button id="btn-settings" class="icon-btn" aria-label="Ajustes y apariencia" aria-expanded="false" aria-controls="skin-sheet">
+      <span id="icon-settings-slot" aria-hidden="true"></span>
+    </button>
+  </header>
+
+  <!-- ─── SCANNER ─────────────────────────────────────────────── -->
+  <section id="view-scanner" class="view view--active" data-view="scanner" aria-label="Escáner de QR">
+    <div id="viewfinder" role="img" aria-label="Visor de cámara">
+      <video id="scanner-video" playsinline muted autoplay aria-hidden="true"></video>
+      <canvas id="matrix-canvas" aria-hidden="true" class="no-skin-transition"></canvas>
+      <svg id="viewfinder-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <g class="vf-corner" id="corner-tl"><path class="vf-corner__h" d="M 8 16 L 22 16"/><path class="vf-corner__v" d="M 8 16 L 8 30"/></g>
+        <g class="vf-corner" id="corner-tr"><path class="vf-corner__h" d="M 92 16 L 78 16"/><path class="vf-corner__v" d="M 92 16 L 92 30"/></g>
+        <g class="vf-corner" id="corner-bl"><path class="vf-corner__h" d="M 8 84 L 22 84"/><path class="vf-corner__v" d="M 8 84 L 8 70"/></g>
+        <g class="vf-corner" id="corner-br"><path class="vf-corner__h" d="M 92 84 L 78 84"/><path class="vf-corner__v" d="M 92 84 L 92 70"/></g>
+        <line id="scan-line" x1="8" y1="50" x2="92" y2="50" class="vf-scan-line"/>
+      </svg>
+      <div id="success-flash" aria-hidden="true"></div>
+      <div id="camera-permission-prompt" class="camera-state" hidden>
+        <div class="camera-state__icon" id="icon-no-camera-slot" aria-hidden="true"></div>
+        <p class="camera-state__title">Acceso a la cámara</p>
+        <p class="camera-state__desc">Scanly necesita la cámara para leer códigos QR.</p>
+        <button id="btn-request-camera" class="btn btn--primary">Permitir cámara</button>
+      </div>
+      <div id="camera-error-prompt" class="camera-state" hidden>
+        <div class="camera-state__icon" id="icon-camera-error-slot" aria-hidden="true"></div>
+        <p class="camera-state__title">Cámara no disponible</p>
+        <p class="camera-state__desc" id="camera-error-desc">Otra aplicación puede estar usando la cámara.</p>
+        <button id="btn-retry-camera" class="btn btn--secondary">Reintentar</button>
+      </div>
+    </div>
+    <!-- Linterna: empieza hidden siempre — main.js lo muestra solo si hay cámara Y soporte de torch -->
+    <div id="viewfinder-controls">
+      <button id="btn-torch" class="icon-btn icon-btn--overlay" aria-label="Linterna" aria-pressed="false" hidden>
+        <span id="icon-torch-slot" aria-hidden="true"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ─── GENERADOR ────────────────────────────────────────────── -->
+  <section id="view-generator" class="view" data-view="generator" aria-label="Generador de QR" hidden>
+    <div class="view-scroll">
+
+      <div class="field field--floating">
+        <textarea id="qr-input" class="field__input field__input--textarea" placeholder=" " aria-label="Contenido del código QR" rows="3" maxlength="2953"></textarea>
+        <label class="field__label" for="qr-input">URL, texto, WiFi, lo que quieras...</label>
+        <span class="field__count" id="qr-char-count" aria-live="polite">0 / 2953</span>
+      </div>
+
+      <div id="qr-output-wrap" class="qr-output">
+        <canvas id="qr-canvas" aria-label="Código QR generado"></canvas>
+        <div id="qr-placeholder" class="qr-placeholder" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="14" y="14" width="3" height="3" rx="0.5" fill="currentColor"/>
+            <rect x="18" y="14" width="3" height="3" rx="0.5" fill="currentColor"/>
+            <rect x="14" y="18" width="3" height="3" rx="0.5" fill="currentColor"/>
+            <rect x="18" y="18" width="3" height="3" rx="0.5" fill="currentColor"/>
+          </svg>
+          <p>Escribe algo arriba para generar el QR</p>
+        </div>
+      </div>
+
+      <div class="gen-options" id="gen-options" hidden>
+
+        <!-- Estilo visual del QR -->
+        <div class="option-group">
+          <label class="option-label">Estilo</label>
+          <div class="style-selector">
+            <button class="style-btn" data-style="square" role="radio" aria-checked="false" aria-label="Cuadrados">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor">
+                <rect x="2" y="2" width="10" height="10"/><rect x="16" y="2" width="10" height="10"/>
+                <rect x="2" y="16" width="10" height="10"/><rect x="16" y="16" width="10" height="10"/>
+              </svg>
+              <span>Cuadrado</span>
+            </button>
+            <button class="style-btn style-btn--active" data-style="rounded" role="radio" aria-checked="true" aria-label="Redondeado">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor">
+                <rect x="2" y="2" width="10" height="10" rx="2.5"/><rect x="16" y="2" width="10" height="10" rx="2.5"/>
+                <rect x="2" y="16" width="10" height="10" rx="2.5"/><rect x="16" y="16" width="10" height="10" rx="2.5"/>
+              </svg>
+              <span>Redondeado</span>
+            </button>
+            <button class="style-btn" data-style="dots" role="radio" aria-checked="false" aria-label="Puntos">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor">
+                <circle cx="7" cy="7" r="5"/><circle cx="21" cy="7" r="5"/>
+                <circle cx="7" cy="21" r="5"/><circle cx="21" cy="21" r="5"/>
+              </svg>
+              <span>Puntos</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <label class="option-label" for="qr-size">
+            Tamaño <span class="option-value" id="qr-size-value">256 px</span>
+          </label>
+          <input type="range" id="qr-size" class="slider" min="128" max="512" step="32" value="256" />
+        </div>
+
+        <div class="option-group option-group--colors">
+          <div class="color-option">
+            <label class="option-label" for="qr-color-fg">Color QR</label>
+            <input type="color" id="qr-color-fg" value="#000000" />
+          </div>
+          <div class="color-option">
+            <label class="option-label" for="qr-color-bg">Fondo</label>
+            <input type="color" id="qr-color-bg" value="#ffffff" />
+          </div>
+        </div>
+
+        <!-- Corrección de errores con tooltip de info -->
+        <div class="option-group">
+          <label class="option-label">
+            Corrección de errores
+            <button class="info-btn" id="btn-ec-info" aria-label="Qué es la corrección de errores" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </label>
+          <!-- Tooltip de explicación -->
+          <div class="ec-tooltip" id="ec-tooltip" hidden>
+            <p>Cuánto daño puede tener el QR y seguir siendo legible.</p>
+            <p><strong>L</strong> — QR más pequeño y limpio. Ideal para pantalla.</p>
+            <p><strong>M</strong> — equilibrio entre tamaño y resistencia.</p>
+            <p><strong>Q</strong> — bueno para imprimir en papel.</p>
+            <p><strong>H</strong> — sobrevive si está rayado o parcialmente tapado.</p>
+          </div>
+          <div class="ec-selector" role="radiogroup">
+            <button class="ec-btn ec-btn--active" data-ec="L" role="radio" aria-checked="true">L<span class="ec-desc">7%</span></button>
+            <button class="ec-btn" data-ec="M" role="radio" aria-checked="false">M<span class="ec-desc">15%</span></button>
+            <button class="ec-btn" data-ec="Q" role="radio" aria-checked="false">Q<span class="ec-desc">25%</span></button>
+            <button class="ec-btn" data-ec="H" role="radio" aria-checked="false">H<span class="ec-desc">30%</span></button>
+          </div>
+        </div>
+
+      </div><!-- /gen-options -->
+
+      <div class="gen-actions" id="gen-actions" hidden>
+        <button id="btn-download-qr" class="btn btn--primary">
+          <span id="icon-download-slot" aria-hidden="true"></span> Descargar PNG
+        </button>
+        <button id="btn-share-qr" class="btn btn--secondary">
+          <span id="icon-share-slot" aria-hidden="true"></span> Compartir
+        </button>
+        <button id="btn-copy-qr" class="btn btn--secondary">
+          <span id="icon-copy-slot" aria-hidden="true"></span> Copiar imagen
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── HISTORIAL ─────────────────────────────────────────────── -->
+  <section id="view-history" class="view" data-view="history" aria-label="Historial de escaneos" hidden>
+    <div class="view-scroll">
+      <div class="history-header">
+        <p class="history-count" id="history-count" aria-live="polite"></p>
+        <button id="btn-clear-history" class="btn btn--ghost btn--sm" hidden>Limpiar todo</button>
+      </div>
+      <ul id="history-list" class="history-list" role="list"></ul>
+      <div id="history-empty" class="history-empty" hidden>
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" style="color:var(--muted);opacity:0.4">
+          <path d="M9 6h10M9 12h10M9 18h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="5" cy="6" r="1.5" fill="currentColor"/>
+          <circle cx="5" cy="12" r="1.5" fill="currentColor"/>
+          <circle cx="5" cy="18" r="1.5" fill="currentColor"/>
+        </svg>
+        <p class="history-empty__title">Sin historial aún</p>
+        <p class="history-empty__desc">Los QRs que escanees o generes aparecerán aquí.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── NAV ──────────────────────────────────────────────────── -->
+  <nav id="bottom-nav" role="navigation" aria-label="Navegación principal">
+    <div id="nav-indicator" aria-hidden="true"></div>
+    <button class="nav-btn nav-btn--active" data-nav="scanner" aria-label="Escáner" aria-current="page">
+      <span class="nav-btn__icon" id="nav-icon-scanner" aria-hidden="true"></span>
+    </button>
+    <button class="nav-btn" data-nav="generator" aria-label="Generador" aria-current="false">
+      <span class="nav-btn__icon" id="nav-icon-generator" aria-hidden="true"></span>
+    </button>
+    <button class="nav-btn" data-nav="history" aria-label="Historial" aria-current="false">
+      <span class="nav-btn__icon" id="nav-icon-history" aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <div id="sheet-overlay" aria-hidden="true" hidden></div>
+
+  <div id="result-sheet" class="sheet" role="dialog" aria-label="Resultado del escaneo" aria-modal="true" hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__content" id="result-sheet-content"></div>
+  </div>
+
+  <div id="skin-sheet" class="sheet" role="dialog" aria-label="Selector de apariencia" aria-modal="true" hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__content">
+      <p class="sheet__title">Apariencia</p>
+      <div id="skin-options" role="radiogroup" aria-label="Temas de apariencia"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+
+<!-- Tooltip de EC — toggle desde main.js -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn     = document.getElementById('btn-ec-info');
+    const tooltip = document.getElementById('ec-tooltip');
+    if (!btn || !tooltip) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const hidden = tooltip.hasAttribute('hidden');
+      if (hidden) { tooltip.removeAttribute('hidden'); } else { tooltip.setAttribute('hidden', ''); }
+    });
+    document.addEventListener('click', () => tooltip.setAttribute('hidden', ''));
+  });
+</script>
+</body>
+</html>

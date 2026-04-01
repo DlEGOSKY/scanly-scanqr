@@ -1,0 +1,187 @@
+/* css/animations.css — ACTUALIZADO: partículas de detección QR */
+
+/* ─── VIEWFINDER ─────────────────────────────────────────────── */
+
+@keyframes corner-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+
+@keyframes scan-line {
+  0%   { transform: translateY(-34px); opacity: 0; }
+  8%   { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { transform: translateY(34px);  opacity: 0; }
+}
+
+@keyframes success-flash {
+  0%   { opacity: 0.25; }
+  50%  { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* ─── PARTÍCULAS DE DETECCIÓN ────────────────────────────────── */
+/* Cada partícula es un span posicionado en el canvas del viewfinder.
+   Se crean y destruyen desde viewfinder.js via JS.
+   La animación las aleja del centro y las desvanece. */
+
+.particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  pointer-events: none;
+  z-index: 10;
+  animation: particle-fly 600ms ease-out forwards;
+}
+
+@keyframes particle-fly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0);
+    opacity: 0;
+  }
+}
+
+/* Expansión de los corners al detectar — se alejan del centro */
+@keyframes corner-expand {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.vf-corner--success {
+  animation: corner-expand 400ms ease-out forwards;
+}
+
+/* ─── SHEETS ─────────────────────────────────────────────────── */
+
+@keyframes sheet-up {
+  from { transform: translateX(-50%) translateY(100%); }
+  to   { transform: translateX(-50%) translateY(0); }
+}
+
+/* ─── TOAST ──────────────────────────────────────────────────── */
+
+@keyframes toast-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  70%  { transform: translateY(4px);   opacity: 1; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+
+@keyframes toast-out {
+  from { transform: translateY(0);     opacity: 1; }
+  to   { transform: translateY(-120%); opacity: 0; }
+}
+
+/* ─── HISTORIAL ──────────────────────────────────────────────── */
+
+@keyframes history-item-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes history-item-out {
+  0%   { opacity: 1; max-height: 80px; transform: translateX(0);   padding: var(--space-3) var(--space-4); margin-bottom: var(--space-2); border-width: 1px; }
+  40%  { opacity: 0; transform: translateX(80px); }
+  100% { opacity: 0; max-height: 0;    transform: translateX(80px); padding: 0; margin-bottom: 0; border-width: 0; }
+}
+
+/* ─── STATS DEL HISTORIAL ────────────────────────────────────── */
+
+@keyframes stat-count-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.stat-value {
+  animation: stat-count-up 400ms ease-out both;
+}
+
+/* ─── GENERADOR ──────────────────────────────────────────────── */
+
+@keyframes qr-appear {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.qr-appear {
+  animation: qr-appear 200ms ease-out forwards;
+}
+
+/* ─── VISTAS ─────────────────────────────────────────────────── */
+
+@keyframes view-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.view--entering {
+  animation: view-fade-in 200ms ease-out forwards;
+}
+
+/* ─── LOGO ───────────────────────────────────────────────────── */
+
+@keyframes logo-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ─── SHIMMER ────────────────────────────────────────────────── */
+
+@keyframes shimmer {
+  from { background-position: -200% center; }
+  to   { background-position:  200% center; }
+}
+
+/* ─── TOOLTIP ────────────────────────────────────────────────── */
+
+@keyframes tooltip-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* ─── MATRIX + SKINS CON GLOW ────────────────────────────────── */
+
+[data-skin="matrix"] #viewfinder-overlay .vf-corner__h,
+[data-skin="matrix"] #viewfinder-overlay .vf-corner__v {
+  filter: drop-shadow(0 0 4px var(--scan)) drop-shadow(0 0 12px var(--scan));
+}
+[data-skin="matrix"] .vf-scan-line {
+  filter: drop-shadow(0 0 3px var(--scan-line));
+}
+[data-skin="aurora"] #viewfinder-overlay .vf-corner__h,
+[data-skin="aurora"] #viewfinder-overlay .vf-corner__v {
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+[data-skin="aurora"] .vf-scan-line {
+  filter: drop-shadow(0 0 3px var(--scan-line));
+}
+[data-skin="neon"] #viewfinder-overlay .vf-corner__h,
+[data-skin="neon"] #viewfinder-overlay .vf-corner__v {
+  filter: drop-shadow(0 0 6px var(--scan)) drop-shadow(0 0 16px var(--scan));
+}
+[data-skin="neon"] .vf-scan-line {
+  filter: drop-shadow(0 0 4px var(--scan-line));
+}
+[data-skin="steel"] #viewfinder-overlay .vf-corner__h,
+[data-skin="steel"] #viewfinder-overlay .vf-corner__v {
+  filter: drop-shadow(0 0 5px var(--scan));
+}
+[data-skin="steel"] .vf-scan-line {
+  filter: drop-shadow(0 0 3px var(--scan-line));
+}
+[data-skin="dusk"] #viewfinder-overlay .vf-corner__h,
+[data-skin="dusk"] #viewfinder-overlay .vf-corner__v {
+  filter: drop-shadow(0 0 4px var(--scan));
+}
+
+/* ─── REDUCED MOTION ─────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .particle { display: none; }
+}

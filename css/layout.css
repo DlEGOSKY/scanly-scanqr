@@ -1,0 +1,598 @@
+/* css/layout.css */
+/* Shell de la aplicación. La estructura es fixed-height total:
+   header + view + nav = 100dvh. dvh en lugar de vh para que
+   el nav del browser de iOS no corte el contenido. */
+
+/* ─── APP SHELL ──────────────────────────────────────────────── */
+
+#app {
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr var(--nav-height);
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "header"
+    "main"
+    "nav";
+  height: 100dvh;
+  max-width: 480px; /* Tope para tablets — centrado en pantallas grandes */
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg);
+}
+
+/* ─── HEADER ─────────────────────────────────────────────────── */
+
+#app-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: var(--z-base);
+  /* El header se oculta en la vista scanner para máximo viewfinder */
+  transition: transform 250ms ease, opacity 250ms ease,
+              background-color var(--transition-skin),
+              border-color var(--transition-skin);
+}
+
+/* Estado: header oculto en fullscreen scanner */
+#app-header.header--hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#app-logo {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  /* La tipografía cambia con la skin — el fade suaviza la transición */
+  transition: font-family 0ms, opacity 300ms ease,
+              color var(--transition-skin);
+}
+
+/* Fade breve al cambiar la fuente display (el fade lo maneja JS) */
+#app-logo.logo--fading {
+  opacity: 0;
+}
+
+/* ─── VISTAS ─────────────────────────────────────────────────── */
+
+.view {
+  grid-area: main;
+  position: absolute;
+  inset: var(--header-height) 0 var(--nav-height) 0;
+  overflow: hidden;
+  /* Las vistas inactivas están ocultas pero en el DOM */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.view--active {
+  opacity: 1;
+  pointer-events: auto;
+  position: relative;
+  inset: auto;
+}
+
+/* Contenedor scrollable dentro de las vistas que lo necesitan */
+.view-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-4) var(--space-8);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ─── VISTA SCANNER — VIEWFINDER ─────────────────────────────── */
+
+#view-scanner {
+  background: #000;
+}
+
+/* El viewfinder ocupa toda la vista */
+#viewfinder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#scanner-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Canvas del efecto matrix rain — encima del video, debajo del overlay */
+#matrix-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+
+/* Activar el canvas solo en skin matrix */
+[data-skin="matrix"] #matrix-canvas {
+  opacity: 1;
+}
+
+/* Overlay SVG de corners — sobre todo lo demás en el viewfinder */
+#viewfinder-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Flash de éxito al detectar un QR */
+#success-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--success);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-skin);
+}
+
+#success-flash.flash--active {
+  animation: success-flash 80ms ease-out forwards;
+}
+
+/* Estados de la cámara (sin permiso, error) */
+.camera-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  background: var(--bg);
+  text-align: center;
+  z-index: 2;
+}
+
+.camera-state[hidden] {
+  display: none;
+}
+
+.camera-state__icon {
+  color: var(--muted);
+  margin-bottom: var(--space-2);
+}
+
+.camera-state__icon svg {
+  width: 48px;
+  height: 48px;
+}
+
+.camera-state__title {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.camera-state__desc {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 260px;
+  line-height: 1.6;
+}
+
+/* Controles flotantes del viewfinder */
+#viewfinder-controls {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ─── VISTA GENERADOR ────────────────────────────────────────── */
+
+#view-generator .view-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Contenedor visual del QR generado */
+.qr-output {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  padding: var(--space-4);
+}
+
+/* Canvas donde dibujamos el QR — tamaño lo fija JS */
+#qr-canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  /* Evitar blur en canvas escalado por CSS */
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.qr-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  padding: var(--space-6);
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.qr-placeholder.placeholder--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qr-placeholder svg {
+  opacity: 0.4;
+}
+
+/* Opciones de personalización del generador */
+.gen-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.gen-options[hidden] { display: none; }
+
+.gen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.gen-actions[hidden] { display: none; }
+
+/* ─── VISTA HISTORIAL ────────────────────────────────────────── */
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.history-count {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Ítem del historial */
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  /* Entrada con fade */
+  animation: history-item-in 200ms ease both;
+  transition:
+    background-color var(--transition-ui),
+    border-color var(--transition-skin);
+  overflow: hidden; /* Para la animación de eliminar */
+  position: relative;
+}
+
+.history-item:active {
+  background: var(--elevated);
+}
+
+/* Animación de entrada con stagger gestionado desde JS */
+@keyframes history-item-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Animación de eliminación */
+.history-item--deleting {
+  animation: history-item-out 250ms ease forwards;
+}
+
+@keyframes history-item-out {
+  to {
+    opacity: 0;
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-width: 0;
+  }
+}
+
+.history-item__icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.history-item__body {
+  flex: 1;
+  min-width: 0; /* Permite que el texto se trunque */
+}
+
+.history-item__content {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item__meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.history-item__badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  font-weight: 500;
+}
+
+.history-item__badge--scanned {
+  background: var(--accentSoft);
+  color: var(--accent);
+}
+
+.history-item__badge--generated {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
+}
+
+/* Área de deslizamiento para eliminar (swipe left) */
+.history-item__delete-bg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 80px;
+  background: color-mix(in srgb, #ef4444 80%, var(--bg) 20%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transform: translateX(100%);
+  transition: transform 200ms ease;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.history-item.swiping .history-item__delete-bg {
+  transform: translateX(0);
+}
+
+/* Estado vacío del historial */
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+}
+
+.history-empty[hidden] { display: none; }
+
+.history-empty__title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--text);
+}
+
+.history-empty__desc {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 240px;
+  line-height: 1.6;
+}
+
+/* ─── BOTTOM NAV ─────────────────────────────────────────────── */
+
+#bottom-nav {
+  grid-area: nav;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 var(--space-4);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: var(--z-nav);
+  transition:
+    transform 250ms ease,
+    background-color var(--transition-skin),
+    border-color var(--transition-skin);
+}
+
+/* Nav oculto durante el escaneo en modo fullscreen */
+#bottom-nav.nav--hidden {
+  transform: translateY(100%);
+}
+
+/* Indicador activo: línea de 2px debajo del ícono activo */
+#nav-indicator {
+  position: absolute;
+  top: 0;
+  height: 2px;
+  width: 32px;
+  background: var(--accent);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  transition: left 250ms cubic-bezier(0.4, 0, 0.2, 1),
+              background-color var(--transition-skin);
+}
+
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3) var(--space-5);
+  color: var(--muted);
+  transition: color var(--transition-ui);
+  position: relative;
+}
+
+.nav-btn--active,
+.nav-btn[aria-current="page"] {
+  color: var(--accent);
+}
+
+.nav-btn__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.nav-btn:active {
+  opacity: 0.7;
+}
+
+/* ─── BOTTOM SHEETS ──────────────────────────────────────────── */
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(100%);
+  width: 100%;
+  max-width: 480px;
+  background: var(--elevated);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  z-index: calc(var(--z-nav) + 2); /* overlay=nav+1, sheet=nav+2 */
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  max-height: 85dvh;
+  overflow-y: auto;
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color var(--transition-skin);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheet--open {
+  transform: translateX(-50%) translateY(0);
+}
+
+.sheet__handle {
+  width: 32px;
+  height: 4px;
+  background: var(--border);
+  border-radius: var(--radius-full);
+  margin: var(--space-3) auto var(--space-5);
+  flex-shrink: 0;
+  transition: background-color var(--transition-skin);
+}
+
+.sheet__content {
+  padding: 0 var(--space-5) var(--space-4);
+}
+
+.sheet__title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-4);
+}
+
+/* Overlay oscuro detrás de los sheets */
+#sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  /* Por encima del nav (z-nav=30) pero debajo del sheet (z-sheet=20 → sheet ahora 35) */
+  z-index: calc(var(--z-nav) + 1);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+#sheet-overlay[hidden] {
+  display: none;
+}
+
+#sheet-overlay.overlay--visible {
+  opacity: 1;
+}
+
+/* ─── TOAST ──────────────────────────────────────────────────── */
+
+#toast-container {
+  position: fixed;
+  top: calc(var(--header-height) + var(--space-4) + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - var(--space-8));
+  max-width: 400px;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

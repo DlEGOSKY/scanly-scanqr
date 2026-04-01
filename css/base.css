@@ -1,0 +1,144 @@
+/* css/base.css */
+/* Reset quirúrgico — solo lo necesario. No usamos * { margin: 0 }
+   completo porque queremos que los UA styles de elementos semánticos
+   (blockquote, pre, etc.) sobrevivan sin sobrescribir uno por uno. */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  /* Evita el salto de scroll cuando aparece/desaparece la scrollbar */
+  scrollbar-gutter: stable;
+  /* Previene el zoom en inputs en iOS sin tocar font-size global */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1.5;
+  /* Rendering de fuentes más nítido en pantallas de alta densidad */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Evita selección accidental al hacer swipe en mobile */
+  user-select: none;
+  /* Safe area para notch y bottom bar de iOS */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+
+/* Permitir selección solo donde tiene sentido */
+p, span, .selectable, [data-content] {
+  user-select: text;
+}
+
+/* Reset de elementos interactivos */
+button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation; /* Elimina el delay de 300ms en mobile */
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  color: inherit;
+}
+
+textarea {
+  resize: none;
+}
+
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul, ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+p {
+  margin: 0;
+}
+
+/* ─── FOCUS VISIBLE ──────────────────────────────────────────────
+   Solo mostramos el outline para navegación por teclado.
+   En táctil no se ve — evita el anillo azul genérico del browser. */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* ─── SCROLLBAR PERSONALIZADA (donde aplique) ──────────────────── */
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--radius-full);
+}
+
+/* ─── TIPOGRAFÍA DE DATOS ────────────────────────────────────────
+   JetBrains Mono para contenido QR, URLs, código.
+   Se aplica via clase — no globalmente. */
+
+.font-data {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  letter-spacing: -0.01em;
+}
+
+/* ─── REDUCCIÓN DE MOVIMIENTO ────────────────────────────────────
+   Todas las animaciones de la app respetan esta preferencia.
+   La declaración en base.css garantiza que aplica global. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
